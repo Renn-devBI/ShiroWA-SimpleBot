@@ -1,0 +1,18 @@
+node_modules/
+session/
+tmp/
+data/
+bin/
+database_users/
+sound_sticker_cache.json
+config.json
+.env
+.rt-*/
+*.log
+
+# Plaintext protected AI Agent modules (anchored at repo root; encrypted copies live in dist-locked/)
+/lib/aiAgent.js
+/workspace/
+/tools/
+/tunnel/
+/scheduler/

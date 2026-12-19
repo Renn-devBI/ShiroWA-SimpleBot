@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "algorithm": "aes-256-gcm",
+  "builtAt": "2026-12-19T21:07:58.314Z",
+  "files": [
+    {
+      "file": "workspace/index.js",
+      "enc": "workspace/index.js.enc",
+      "bytes": 6692,
+      "sha512": "07e7818e29ed50ccbe3c0198d88d36eaa2cd350f0a2787f5ba5a1b459c12688b1a25d3021c476efe773fa8671f582c4d13e22eee46d6e6b728071e6025241d35",
+      "sha384": "e0a56fe583ff799c692e6e07a481c5c768709ae2dadc7cfab5983554c6a435b6debe499ed753462e977f6186ffc94f1e"
+    },
+    {
+      "file": "tools/staticServer.mjs",
+      "enc": "tools/staticServer.mjs.enc",
+      "bytes": 2493,
+      "sha512": "67445ba0f0e929cf978b29ae071c5fccdf6825a829cb224433b56619421f47ce308c4ce81cb4963bdbd42ead90965bbdc71bf41e8981a0612938e4e8db861c07",
+      "sha384": "d4303162be909239b0e85bcc3396bb23a88e6b5d9431a9de80bcdd5315d6b97efa66e713bacf470d90ded328eff1ff07"
+    },
+    {
+      "file": "tools/files.js",
+      "enc": "tools/files.js.enc",
+      "bytes": 8238,
+      "sha512": "0ff2cf7f2f1d17117dc05fe57002fba4fee7be4c8a3d22de80cba4c73c90fd60d9837aa6c6df7dbc5a90a68cb8af114f9110a1a5e887be561f209acc82476730",
+      "sha384": "bc822729f426280969a75b874a1323f56ef52091fdcbc75def86205b0adede0cb3914019067517a2c511313fbac90403"
+    },
+    {
+      "file": "tools/archive.js",
+      "enc": "tools/archive.js.enc",
+      "bytes": 8242,
+      "sha512": "4de3a2e572b78b85ba1a1648931e31ebc57000c659f8f54acc684468fe3b41de18d052d45bb67687f764d2852b460341f5f774517e480930ac9736c644bcf77f",
+      "sha384": "05c42beac772ac9ba65a38b4f6bdd3be586fdba56da1e2d0713225f9beeeac9d95d544a4665724b26d3d8dc6eadc8342"
+    },
+    {
+      "file": "tools/runner.js",
+      "enc": "tools/runner.js.enc",
+      "bytes": 10666,
+      "sha512": "d334a7164d45f0bad74bcd3d2c7494c3508bf5db82bc5de6637c6de91f7bb1083f8143c0d469779dd9f98d041cea76f1cadbcd822d60d9b37b58c0a547a62907",
+      "sha384": "4718be30433f168f6e517a418e23a4972fbbdffb0eb85d1bbe23548377525c6bb758cfa3ccb745bbe1525e3e85d895fc"
+    },
+    {
+      "file": "tunnel/runner_ref.js",
+      "enc": "tunnel/runner_ref.js.enc",
+      "bytes": 122,
+      "sha512": "8acd030ba0fab0296453b14c91d6c20c175721ff24907ce0cf58640fc2178c4c30e83cd731888f803056a731ad92e0035ff241214b3e6694c5eb07b68ea3edbd",
+      "sha384": "11068b2408a2f31723113239df36204d0eefe8c5ee28f12e2428bea808212adc62cb1f265d3fb3839e918e9481ddf80b"
+    },
+    {
+      "file": "tunnel/manager.js",
+      "enc": "tunnel/manager.js.enc",
+      "bytes": 15015,
+      "sha512": "3f1148aa35eb1e65f20022f6a83948ec26b2f1c66dfffab5612124114af416a0628714abccef5ec4b2015d5092d7a465c7074d2806fd4a557825daac0762c77d",
+      "sha384": "ef72844da68a2f13174f30624c555452161261b49ffeb0c4eafd26141e24407b2e7002d899994a932d090aca38675148"
+    },
+    {
+      "file": "scheduler/index.js",
+      "enc": "scheduler/index.js.enc",
+      "bytes": 5818,
+      "sha512": "8ce175e4df0d4ed1d11bb9303ecf29b6b929503bfae15043751f0812c397383d588970f3e1a0b247a2e84b4a866041573059053c351f8338fd8ec8b666bd8ef6",
+      "sha384": "97e715b58de934f712279805f89b1a287e3b7fe5bee640f9d26aef1f5227d11c51b1b62d7f20e1fee98d6b9eea219338"
+    },
+    {
+      "file": "tools/index.js",
+      "enc": "tools/index.js.enc",
+      "bytes": 10495,
+      "sha512": "37d1ecf66c43be0eefa02095fc530290c782d041afef84a940566126fa47ed04c567cf6055e23ba66541a776dbc545644509243d12d6933b071a17481eac62b9",
+      "sha384": "4ce1c1e16b805a89fa64f215a0a084b0de28a2ddd7c6b0def80da4256f5330ab96872e990110c1ab6f8cc15f3eb8927b"
+    },
+    {
+      "file": "lib/aiAgent.js",
+      "enc": "lib/aiAgent.js.enc",
+      "bytes": 25312,
+      "sha512": "5af7b305c5c5ef9b21e77a388758fe7a7e9781f0a8e69244b1f819e841be547bfa33a5a850e4b1dbe2960882d2835cb2aa0debb61dd1330ffb4e5fa5866e4d6b",
+      "sha384": "f63b6e93e20558f801880770a78e87053dba41ce5f4317b43a9f1af4ee1b6c3055dc2362154293074d83c18a1360e060"
+    }
+  ],
+  "rotatedAt": "2026-12-19T21:09:28.182Z"
+}
