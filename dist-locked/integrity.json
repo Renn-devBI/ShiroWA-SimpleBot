@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "aes-256-gcm",
-  "builtAt": "2026-12-19T21:23:08.915Z",
+  "builtAt": "2026-12-19T21:31:20.095Z",
   "files": [
     {
       "file": "workspace/index.js",
@@ -48,9 +48,9 @@
     {
       "file": "tunnel/manager.js",
       "enc": "tunnel/manager.js.enc",
-      "bytes": 16909,
-      "sha512": "1deee6a14eb61acb51c22407a28a54c720fc59a15ceb5263e2ee0df8defbc4436ca05a35a0a043414180fb0bb5df23bdabbad0acc60d34b3ba98d36337497df3",
-      "sha384": "9b659ec99eaaba25eb7fde633ef7b270e1002b0bf58dd4d5f4eac6ebb0a08555ba038e74ee8e254210c545b17d020cf9"
+      "bytes": 16907,
+      "sha512": "079a6d8597a51c7fb24a98e6a278ebdea2cb258f08325249a82fa0568e948b43f5be31d8f6f0150479a0e098cb7cd3b138b814ec3f7870e40704e5f3f0a45b96",
+      "sha384": "6a65740383d90eaf6179dbf08326112fcbe66078297ca7dca90c280c9d3c2073f2f8e47f5da54d574ca1b4a923c93567"
     },
     {
       "file": "scheduler/index.js",
