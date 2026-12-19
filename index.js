@@ -62,6 +62,26 @@ const FB_REGEX = /^(https?:\/\/)?(www\.|m\.|web\.)?(facebook\.com|fb\.watch)\/\S
 const logger = pino({ level: 'silent' });
 const cooldownMap = new Map();
 const sentMessageIds = new Set();
+const viewOnceCache = new Map(); // msgId -> { vo, rawMsg, ts }
+
+function hasDownloadableMedia(node) {
+  return Boolean(node && node.mediaKey && (node.url || node.directPath));
+}
+
+function cacheIncomingViewOnce(rawMsg) {
+  const id = rawMsg?.key?.id;
+  if (!id || !rawMsg.message) return null;
+  const vo = extractViewOnceMedia(rawMsg.message);
+  if (!vo) return null;
+  if (hasDownloadableMedia(vo.node)) {
+    viewOnceCache.set(id, { vo, rawMsg, ts: Date.now() });
+    if (viewOnceCache.size > 300) {
+      const oldestKey = viewOnceCache.keys().next().value;
+      if (oldestKey) viewOnceCache.delete(oldestKey);
+    }
+  }
+  return vo;
+}
 const sendVnTimestamps = [];
 let activeDownloads = 0;
 let activeSock = null;
@@ -765,13 +785,14 @@ async function handleToImgOrVid(sock, rawMsg, unwrapped, jid, forceVideo = false
   }
 }
 
-async function resendViewOnceMedia(sock, targetJid, vo, quotedMsg, captionPrefix = '') {
-  const mediaType = vo.type.replace(/Message$/, '');
-  const stream = await downloadContentFromMessage(vo.node, mediaType);
-  const chunks = [];
-  for await (const chunk of stream) chunks.push(chunk);
-  const buffer = Buffer.concat(chunks);
-  if (!buffer.length) throw new Error('Media view-once kosong.');
+async function resendViewOnceMedia(sock, targetJid, vo, quotedMsg, captionPrefix = '', sourceRawMsg = null) {
+  const found = {
+    msg: sourceRawMsg || { key: quotedMsg?.key || { remoteJid: targetJid, fromMe: false }, message: { [vo.type]: vo.node } },
+    type: vo.type,
+    node: vo.node
+  };
+  const buffer = await downloadMediaWithRetry(sock, found);
+  if (!buffer || !buffer.length) throw new Error('Media view-once kosong.');
 
   const origCaption = vo.node.caption ? String(vo.node.caption).trim() : '';
   const finalCaption = [captionPrefix, origCaption].filter(Boolean).join('\n');
@@ -797,18 +818,19 @@ async function resendViewOnceMedia(sock, targetJid, vo, quotedMsg, captionPrefix
   }
 }
 
-async function processAutoRvo(sock, rawMsg, jid) {
+async function processAutoRvo(sock, rawMsg, jid, cachedVo = null) {
   if (!jid.endsWith('@g.us')) return;
   if (!botConfig.autoRvoGroups.includes(jid)) return;
-  if (rawMsg.key.fromMe) return;
 
-  const vo = extractViewOnceMedia(rawMsg.message);
+  const vo = cachedVo || extractViewOnceMedia(rawMsg.message);
   if (!vo) return;
 
   try {
-    const senderNum = String(rawMsg.key.participant || '').split('@')[0].split(':')[0];
+    const senderRaw = rawMsg.key.participantAlt || rawMsg.key.participant || '';
+    const senderNum = String(senderRaw).split('@')[0].split(':')[0].replace(/\D/g, '');
     const tag = senderNum ? `[Auto-RVO] dari @${senderNum}` : '[Auto-RVO]';
-    await resendViewOnceMedia(sock, jid, vo, rawMsg, tag);
+    console.log(`[AUTO-RVO] Resending ${vo.type} in ${jid}`);
+    await resendViewOnceMedia(sock, jid, vo, rawMsg, tag, rawMsg);
   } catch (err) {
     console.error('[AUTO-RVO ERROR]', err.message || err);
   }
@@ -886,10 +908,21 @@ async function handleRvo(sock, rawMsg, unwrapped, jid, arg, isOwner) {
     return;
   }
 
-  // Manual .rvo (reply to view-once message)
+  // Manual .rvo (reply to view-once message, or direct caption on view-once)
   const ctx = unwrapped.extendedTextMessage?.contextInfo;
   const quotedRaw = ctx?.quotedMessage;
-  const vo = extractViewOnceMedia(quotedRaw);
+  let vo = extractViewOnceMedia(quotedRaw) || extractViewOnceMedia(rawMsg.message);
+  let sourceRawMsg = null;
+
+  // Modern WhatsApp strips url/directPath/mediaKey from quoted View Once stubs; recover from cache!
+  if (!hasDownloadableMedia(vo?.node) && ctx?.stanzaId) {
+    const cached = viewOnceCache.get(ctx.stanzaId);
+    if (cached?.vo) {
+      vo = cached.vo;
+      sourceRawMsg = cached.rawMsg;
+    }
+  }
+
   if (!vo) {
     await safeSend(sock, jid, {
       text: `Balas pesan *View Once* (foto/video/audio) dengan *${p}rvo*.`
@@ -897,8 +930,15 @@ async function handleRvo(sock, rawMsg, unwrapped, jid, arg, isOwner) {
     return;
   }
 
+  if (!hasDownloadableMedia(vo.node)) {
+    await safeSend(sock, jid, {
+      text: 'Media View Once ini dikirim sebelum bot aktif atau data medianya sudah dihapus oleh WhatsApp sehingga tidak bisa diunduh lagi.'
+    }, { quoted: rawMsg });
+    return;
+  }
+
   try {
-    await resendViewOnceMedia(sock, jid, vo, rawMsg, '[RVO]');
+    await resendViewOnceMedia(sock, jid, vo, rawMsg, '[RVO]', sourceRawMsg);
   } catch (err) {
     console.error('[RVO ERROR]', err.message || err);
     await safeSend(sock, jid, { text: 'Gagal membuka media View Once.' }, { quoted: rawMsg });
@@ -949,12 +989,18 @@ async function handleShiroCommand(sock, rawMsg, unwrapped, jid, senderNum, arg, 
   const selfVo = extractViewOnceMedia(rawMsg.message);
   const isViewOnce = Boolean(quotedVo || selfVo);
 
-  const foundMedia = getQuotedOrSelfMedia(rawMsg, unwrapped, [
+  let foundMedia = getQuotedOrSelfMedia(rawMsg, unwrapped, [
     'imageMessage',
     'videoMessage',
     'documentMessage',
     'audioMessage'
   ]);
+  if (foundMedia && !hasDownloadableMedia(foundMedia.node) && ctx?.stanzaId) {
+    const cached = viewOnceCache.get(ctx.stanzaId);
+    if (cached?.vo) {
+      foundMedia = { msg: cached.rawMsg, type: cached.vo.type, node: cached.vo.node };
+    }
+  }
 
   const quotedUnwrapped = quotedRaw ? unwrapMessage(quotedRaw) : null;
   const quotedText = quotedUnwrapped ? extractText(quotedUnwrapped) : '';
@@ -1109,8 +1155,9 @@ async function startBot() {
           }
         } catch {}
 
-        // Auto-RVO for enabled groups
-        await processAutoRvo(sock, rawMsg, jid);
+        // Cache incoming View Once messages (for manual .rvo & .shiro) and run Auto-RVO for enabled groups
+        const incomingVo = cacheIncomingViewOnce(rawMsg);
+        await processAutoRvo(sock, rawMsg, jid, incomingVo);
 
         const unwrapped = unwrapMessage(rawMsg.message);
         const text = extractText(unwrapped);
