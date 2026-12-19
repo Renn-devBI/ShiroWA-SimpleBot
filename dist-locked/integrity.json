@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "aes-256-gcm",
-  "builtAt": "2026-12-19T21:07:58.314Z",
+  "builtAt": "2026-12-19T21:23:08.915Z",
   "files": [
     {
       "file": "workspace/index.js",
@@ -48,9 +48,9 @@
     {
       "file": "tunnel/manager.js",
       "enc": "tunnel/manager.js.enc",
-      "bytes": 15015,
-      "sha512": "3f1148aa35eb1e65f20022f6a83948ec26b2f1c66dfffab5612124114af416a0628714abccef5ec4b2015d5092d7a465c7074d2806fd4a557825daac0762c77d",
-      "sha384": "ef72844da68a2f13174f30624c555452161261b49ffeb0c4eafd26141e24407b2e7002d899994a932d090aca38675148"
+      "bytes": 16909,
+      "sha512": "1deee6a14eb61acb51c22407a28a54c720fc59a15ceb5263e2ee0df8defbc4436ca05a35a0a043414180fb0bb5df23bdabbad0acc60d34b3ba98d36337497df3",
+      "sha384": "9b659ec99eaaba25eb7fde633ef7b270e1002b0bf58dd4d5f4eac6ebb0a08555ba038e74ee8e254210c545b17d020cf9"
     },
     {
       "file": "scheduler/index.js",
@@ -73,6 +73,5 @@
       "sha512": "5af7b305c5c5ef9b21e77a388758fe7a7e9781f0a8e69244b1f819e841be547bfa33a5a850e4b1dbe2960882d2835cb2aa0debb61dd1330ffb4e5fa5866e4d6b",
       "sha384": "f63b6e93e20558f801880770a78e87053dba41ce5f4317b43a9f1af4ee1b6c3055dc2362154293074d83c18a1360e060"
     }
-  ],
-  "rotatedAt": "2026-12-19T21:09:28.182Z"
+  ]
 }
