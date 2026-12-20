@@ -62,7 +62,18 @@ const FB_REGEX = /^(https?:\/\/)?(www\.|m\.|web\.)?(facebook\.com|fb\.watch)\/\S
 const logger = pino({ level: 'silent' });
 const cooldownMap = new Map();
 const sentMessageIds = new Set();
+const WA_BROWSER_MODE = String(process.env.WA_BROWSER || 'web').trim().toLowerCase() === 'android' ? 'android' : 'web';
 const viewOnceCache = new Map(); // msgId -> { vo, rawMsg, ts }
+const blockedViewOnceIds = new Set(); // msgId blocked by WhatsApp (<unavailable type="view_once">)
+
+function markBlockedViewOnce(id) {
+  if (!id) return;
+  blockedViewOnceIds.add(id);
+  if (blockedViewOnceIds.size > 300) {
+    const oldest = blockedViewOnceIds.values().next().value;
+    if (oldest) blockedViewOnceIds.delete(oldest);
+  }
+}
 
 function hasDownloadableMedia(node) {
   return Boolean(node && node.mediaKey && (node.url || node.directPath));
@@ -931,9 +942,11 @@ async function handleRvo(sock, rawMsg, unwrapped, jid, arg, isOwner) {
   }
 
   if (!hasDownloadableMedia(vo.node)) {
-    await safeSend(sock, jid, {
-      text: 'Media View Once ini dikirim sebelum bot aktif atau data medianya sudah dihapus oleh WhatsApp sehingga tidak bisa diunduh lagi.'
-    }, { quoted: rawMsg });
+    const wasBlocked = Boolean(ctx?.stanzaId && blockedViewOnceIds.has(ctx.stanzaId));
+    const reasonText = (wasBlocked || WA_BROWSER_MODE !== 'android')
+      ? 'WhatsApp tidak mengirim media View Once ke perangkat tertaut mode Web/Chrome (server WA mengirim stub unavailable). Agar RVO & Auto-RVO berfungsi, sesi bot perlu di-pairing ulang menggunakan mode Android Companion (WA_BROWSER=android).'
+      : 'Media View Once ini dikirim sebelum bot aktif atau data medianya sudah dihapus oleh WhatsApp sehingga tidak bisa diunduh lagi.';
+    await safeSend(sock, jid, { text: reasonText }, { quoted: rawMsg });
     return;
   }
 
@@ -1075,12 +1088,15 @@ async function handleShiroCommand(sock, rawMsg, unwrapped, jid, senderNum, arg, 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
   const { version } = await fetchLatestBaileysVersion();
-  console.log(`[BOT] Starting Baileys WA version ${version.join('.')} | Phone: ${PHONE_NUMBER} | Prefix: [${botConfig.prefix}]`);
+  const browserTuple = WA_BROWSER_MODE === 'android'
+    ? Browsers.android('13')
+    : Browsers.ubuntu('Chrome');
+  console.log(`[BOT] Starting Baileys WA version ${version.join('.')} | Phone: ${PHONE_NUMBER} | Prefix: [${botConfig.prefix}] | Browser: ${browserTuple.join(' ')}`);
 
   const sock = makeWASocket({
     version,
     logger,
-    browser: Browsers.ubuntu('Chrome'),
+    browser: browserTuple,
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger)
@@ -1131,12 +1147,27 @@ async function startBot() {
   });
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
+    if (type !== 'notify' && type !== 'append') return;
 
     for (const rawMsg of messages) {
       const startTime = Date.now();
       try {
+        // Detect WhatsApp server-side View Once block (<unavailable type="view_once">)
+        if (rawMsg.key?.isViewOnce && !rawMsg.message) {
+          markBlockedViewOnce(rawMsg.key.id);
+          console.log(`[RVO-BLOCKED] View Once stub (unavailable) id=${rawMsg.key.id} jid=${rawMsg.key.remoteJid} mode=${WA_BROWSER_MODE}`);
+          continue;
+        }
         if (!rawMsg.message) continue;
+
+        // For 'append' syncs, only cache recent View Once messages (last 2 minutes), never run commands
+        if (type === 'append') {
+          const tsSec = Number(rawMsg.messageTimestamp || 0);
+          if (tsSec > 0 && (Date.now() / 1000 - tsSec) <= 120) {
+            cacheIncomingViewOnce(rawMsg);
+          }
+          continue;
+        }
         const jid = rawMsg.key.remoteJid;
         if (!jid || jid === 'status@broadcast' || jid.endsWith('@newsletter')) continue;
         if (rawMsg.key.id && sentMessageIds.has(rawMsg.key.id)) continue;
